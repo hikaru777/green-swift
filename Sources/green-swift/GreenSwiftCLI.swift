@@ -7,7 +7,7 @@ struct GreenSwiftCLI: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "green-swift",
         abstract: "Analyze Swift code for energy efficiency issues",
-        version: "0.2.0"
+        version: "0.3.0"
     )
 
     @Argument(help: "Path to a Swift file or directory to analyze")
@@ -19,8 +19,10 @@ struct GreenSwiftCLI: ParsableCommand {
     @Option(name: .shortAndLong, help: "Output format: text or json")
     var format: OutputFormat = .text
 
+    @Option(name: .long, help: "Path to config file (.greenswift.yml)")
+    var config: String?
+
     func run() throws {
-        let analyzer = GreenSwiftAnalyzer()
         let fm = FileManager.default
         var isDirectory: ObjCBool = false
 
@@ -28,6 +30,18 @@ struct GreenSwiftCLI: ParsableCommand {
             print("Error: Path not found: \(path)")
             throw ExitCode.failure
         }
+
+        let gsConfig: GreenSwiftRules.Configuration
+        if let configPath = config {
+            gsConfig = .load(from: configPath)
+        } else {
+            let searchDir = isDirectory.boolValue ? path : (path as NSString).deletingLastPathComponent
+            gsConfig = .discover(in: searchDir)
+        }
+
+        let analyzer = GreenSwiftAnalyzer(configuration: gsConfig)
+
+        let effectiveThreshold = threshold ?? (gsConfig.threshold > 0 ? gsConfig.threshold : nil)
 
         let score: EnergyScore
         if isDirectory.boolValue {
@@ -44,9 +58,9 @@ struct GreenSwiftCLI: ParsableCommand {
             printJSON(score)
         }
 
-        if let threshold, score.score < threshold {
+        if let effectiveThreshold, score.score < effectiveThreshold {
             if format == .text {
-                print("\nScore \(score.score) is below threshold \(threshold)")
+                print("\nScore \(score.score) is below threshold \(effectiveThreshold)")
             }
             throw ExitCode.failure
         }

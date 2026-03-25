@@ -26,19 +26,13 @@ Targeting EU CSRD Scope 3 compliance and Apple's increasing focus on energy effi
 ### Swift Package Manager
 
 ```swift
-.package(url: "https://github.com/user/green-swift.git", from: "0.2.0")
-```
-
-### Homebrew (coming soon)
-
-```
-brew install green-swift
+.package(url: "https://github.com/hikaru777/green-swift.git", from: "0.3.0")
 ```
 
 ### Build from source
 
 ```bash
-git clone https://github.com/user/green-swift.git
+git clone https://github.com/hikaru777/green-swift.git
 cd green-swift
 swift build -c release
 cp .build/release/green-swift /usr/local/bin/
@@ -60,6 +54,9 @@ green-swift Sources/ --threshold 70
 
 # JSON output for CI integration
 green-swift Sources/ --format json
+
+# Specify config file
+green-swift Sources/ --config .greenswift.yml
 ```
 
 ### Output
@@ -84,6 +81,41 @@ For teams already using SwiftLint, a regex-based config is included:
 
 ```bash
 swiftlint lint --config .swiftlint-greenswift.yml
+```
+
+## Configuration
+
+Create `.greenswift.yml` in your project root:
+
+```yaml
+# Rules to disable
+disabled_rules:
+  - excessive_animation
+  - inefficient_image_decoding
+
+# Minimum score threshold (CI fails below this)
+threshold: 70
+
+# Paths to exclude
+exclude:
+  - Generated/
+  - Pods/
+  - Carthage/
+```
+
+See `.greenswift.example.yml` for a full template.
+
+## Inline Disable
+
+Suppress specific violations with comments:
+
+```swift
+// greenswift:disable:next high_frequency_timer
+Timer.scheduledTimer(timeInterval: 0.01, ...)  // No warning
+
+UIApplication.shared.isIdleTimerDisabled = true  // greenswift:disable:this wakelock
+
+// greenswift:disable all  — disables all rules for the entire file
 ```
 
 ## Scoring
@@ -111,12 +143,14 @@ Sources/
 ├── GreenSwiftRules/          # Library — importable by other tools
 │   ├── Models/
 │   │   ├── Violation.swift
-│   │   └── EnergyScore.swift
+│   │   ├── EnergyScore.swift
+│   │   └── Configuration.swift
 │   ├── Rules/
 │   │   ├── Rule.swift        # GreenSwiftRule protocol
 │   │   ├── HighFrequencyTimerRule.swift
 │   │   ├── AlwaysOnGPSRule.swift
 │   │   └── ...
+│   ├── InlineDisableFilter.swift
 │   └── GreenSwiftAnalyzer.swift
 └── green-swift/              # CLI executable
     └── GreenSwiftCLI.swift

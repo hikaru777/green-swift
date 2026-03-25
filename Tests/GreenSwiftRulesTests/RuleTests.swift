@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import SwiftParser
 @testable import GreenSwiftRules
@@ -181,6 +182,73 @@ import SwiftParser
         let score = EnergyScore(violations: violations)
         #expect(score.score == 30)
         #expect(score.grade == "F")
+    }
+}
+
+@Suite struct InlineDisableTests {
+    let rule = HighFrequencyTimerRule()
+
+    @Test func disableNextSuppressesViolation() {
+        let source = """
+        // greenswift:disable:next high_frequency_timer
+        Timer.scheduledTimer(timeInterval: 0.01, target: self, selector: #selector(update), userInfo: nil, repeats: true)
+        """
+        let sourceFile = Parser.parse(source: source)
+        let raw = rule.validate(sourceFile: sourceFile, filePath: "test.swift", source: source)
+        let filtered = InlineDisableFilter.filter(raw, source: source)
+        #expect(!raw.isEmpty)
+        #expect(filtered.isEmpty)
+    }
+
+    @Test func disableAllSuppressesEverything() {
+        let source = """
+        // greenswift:disable all
+        Timer.scheduledTimer(timeInterval: 0.01, target: self, selector: #selector(update), userInfo: nil, repeats: true)
+        """
+        let sourceFile = Parser.parse(source: source)
+        let raw = rule.validate(sourceFile: sourceFile, filePath: "test.swift", source: source)
+        let filtered = InlineDisableFilter.filter(raw, source: source)
+        #expect(filtered.isEmpty)
+    }
+}
+
+@Suite struct ConfigurationTests {
+    @Test func parsesYamlConfig() {
+        let yaml = """
+        disabled_rules:
+          - always_on_gps
+          - wakelock
+        threshold: 70
+        exclude:
+          - Generated/
+          - Pods/
+        """
+        let config = Configuration.parse(yaml: yaml)
+        #expect(config.disabledRules == ["always_on_gps", "wakelock"])
+        #expect(config.threshold == 70)
+        #expect(config.excludePaths == ["Generated/", "Pods/"])
+    }
+
+    @Test func emptyConfigReturnsDefaults() {
+        let config = Configuration.parse(yaml: "")
+        #expect(config.disabledRules.isEmpty)
+        #expect(config.threshold == 0)
+        #expect(config.excludePaths.isEmpty)
+    }
+
+    @Test func analyzerRespectsDisabledRules() {
+        let config = Configuration(disabledRules: ["high_frequency_timer"])
+        let analyzer = GreenSwiftAnalyzer(configuration: config)
+        let source = """
+        Timer.scheduledTimer(timeInterval: 0.01, target: self, selector: #selector(update), userInfo: nil, repeats: true)
+        """
+        // Write temp file
+        let tmpPath = NSTemporaryDirectory() + "greenswift_test_\(UUID().uuidString).swift"
+        try! source.write(toFile: tmpPath, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(atPath: tmpPath) }
+
+        let violations = try! analyzer.analyze(filePath: tmpPath)
+        #expect(violations.isEmpty)
     }
 }
 

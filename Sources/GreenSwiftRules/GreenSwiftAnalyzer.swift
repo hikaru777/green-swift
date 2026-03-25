@@ -3,10 +3,12 @@ import SwiftSyntax
 import SwiftParser
 
 public struct GreenSwiftAnalyzer: Sendable {
-    private let rules: [any GreenSwiftRule]
+    private let allRules: [any GreenSwiftRule]
+    private let configuration: Configuration
 
-    public init() {
-        self.rules = [
+    public init(configuration: Configuration = Configuration()) {
+        self.configuration = configuration
+        self.allRules = [
             HighFrequencyTimerRule(),
             AlwaysOnGPSRule(),
             UnboundedBackgroundNetworkRule(),
@@ -18,13 +20,19 @@ public struct GreenSwiftAnalyzer: Sendable {
         ]
     }
 
+    private var activeRules: [any GreenSwiftRule] {
+        allRules.filter { !configuration.disabledRules.contains($0.identifier) }
+    }
+
     public func analyze(filePath: String) throws -> [Violation] {
         let source = try String(contentsOfFile: filePath, encoding: .utf8)
         let sourceFile = Parser.parse(source: source)
 
-        return rules.flatMap { rule in
+        let violations = activeRules.flatMap { rule in
             rule.validate(sourceFile: sourceFile, filePath: filePath, source: source)
         }
+
+        return InlineDisableFilter.filter(violations, source: source)
     }
 
     public func analyzeDirectory(path: String) throws -> EnergyScore {
@@ -39,6 +47,11 @@ public struct GreenSwiftAnalyzer: Sendable {
             guard file.hasSuffix(".swift"),
                   !file.contains(".build/"),
                   !file.contains("Tests/") else { continue }
+
+            if configuration.excludePaths.contains(where: { file.contains($0) }) {
+                continue
+            }
+
             let fullPath = (path as NSString).appendingPathComponent(file)
             do {
                 let violations = try analyze(filePath: fullPath)

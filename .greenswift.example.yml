@@ -1,0 +1,23 @@
+# GreenSwift Configuration
+# Copy to .greenswift.yml in your project root
+
+# Rules to disable (by identifier)
+disabled_rules:
+  # - high_frequency_timer
+  # - always_on_gps
+  # - unbounded_background_network
+  # - inefficient_image_decoding
+  # - excessive_animation
+  # - core_data_batch_fetch
+  # - combine_leak
+  # - wakelock
+
+# Minimum energy score (0-100). CI fails below this.
+threshold: 70
+
+# Paths to exclude from analysis
+exclude:
+  - Generated/
+  - Pods/
+  - .build/
+  - Carthage/
