@@ -1,0 +1,52 @@
+import UIKit
+import CoreLocation
+import CoreData
+import Combine
+
+class BadViewController: UIViewController {
+    let locationManager = CLLocationManager()
+    var cancellables = Set<AnyCancellable>()
+
+    func startBadTimer() {
+        Timer.scheduledTimer(timeInterval: 0.01, target: self, selector: #selector(update), userInfo: nil, repeats: true)
+    }
+
+    func startGPS() {
+        locationManager.desiredAccuracy = kCLLocationAccuracyBest
+        locationManager.allowsBackgroundLocationUpdates = true
+        locationManager.startUpdatingLocation()
+    }
+
+    func doAnimation() {
+        UIView.animate(withDuration: 0.3) {
+            self.view.alpha = 0
+        }
+        UIView.animate(withDuration: 0.5) {
+            self.view.transform = .identity
+        }
+    }
+
+    func startBackground() {
+        UIApplication.shared.beginBackgroundTask {
+            // expiration
+        }
+    }
+
+    func fetchAllUsers() {
+        let request = NSFetchRequest<NSManagedObject>(entityName: "User")
+        // No fetchBatchSize set — loads entire table into memory
+    }
+
+    func leakySubscription() {
+        NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+            .sink { _ in print("day changed") }
+        // No .store(in:) — subscription leaks forever
+    }
+
+    func keepScreenOn() {
+        UIApplication.shared.isIdleTimerDisabled = true
+        // Never re-enabled — screen stays on forever
+    }
+
+    @objc func update() {}
+}

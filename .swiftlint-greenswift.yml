@@ -1,0 +1,51 @@
+# GreenSwift Energy Rules (regex-based, SwiftLint compatible)
+# Usage: swiftlint lint --config .swiftlint-greenswift.yml
+
+custom_rules:
+  green_swift_high_frequency_timer:
+    name: "High Frequency Timer"
+    message: "Timer interval below 0.1s detected. Consider a longer interval to save battery."
+    regex: 'Timer\.scheduledTimer\(timeInterval:\s*0\.0[0-9]'
+    severity: warning
+
+  green_swift_accuracy_best:
+    name: "Always-On GPS"
+    message: "kCLLocationAccuracyBest uses maximum GPS power. Consider lower accuracy or significantLocationChanges."
+    regex: 'desiredAccuracy\s*=\s*kCLLocationAccuracyBest'
+    severity: warning
+
+  green_swift_background_location:
+    name: "Background Location Updates"
+    message: "allowsBackgroundLocationUpdates = true enables continuous GPS in background."
+    regex: 'allowsBackgroundLocationUpdates\s*=\s*true'
+    severity: warning
+
+  green_swift_begin_background_task:
+    name: "Unbounded Background Task"
+    message: "Consider using BGTaskScheduler instead of beginBackgroundTask for scheduled background work."
+    regex: 'beginBackgroundTask'
+    severity: warning
+
+  green_swift_animation_no_reduce_motion:
+    name: "Animation Without ReduceMotion Check"
+    message: "Consider checking UIAccessibility.isReduceMotionEnabled before animating."
+    regex: 'UIView\.animate\('
+    severity: warning
+
+  green_swift_wakelock:
+    name: "Screen Wakelock"
+    message: "isIdleTimerDisabled = true prevents device sleep. Ensure it is re-enabled when not needed."
+    regex: 'isIdleTimerDisabled\s*=\s*true'
+    severity: warning
+
+  green_swift_combine_sink_leak:
+    name: "Combine Sink Leak"
+    message: "Combine .sink() without .store(in:) may leak subscriptions."
+    regex: '\.sink\s*\{'
+    severity: warning
+
+  green_swift_core_data_no_batch:
+    name: "Core Data Without Batch Size"
+    message: "NSFetchRequest without fetchBatchSize loads all objects into memory."
+    regex: 'NSFetchRequest<'
+    severity: warning
